@@ -11,8 +11,6 @@ Incluye:
 - Empaquetado como JAR ejecutable de Spring Boot.
 - Pipeline CI/CD con GitHub Actions.
 
----
-
 ## 1. Como saber que esta funcionando
 
 La forma mas directa es ejecutar el build completo:
@@ -86,7 +84,6 @@ Cambios aplicados:
 
 Nota: el proyecto compila para Java 17, pero en esta maquina se esta ejecutando Maven con Java 25. Por eso fue necesario el ajuste de Byte Buddy para las pruebas.
 
----
 
 ## 3. Requisitos
 
@@ -100,8 +97,6 @@ Apache Maven 3.9.16
 Java 25.0.2
 Spring Boot 3.1.6
 ```
-
----
 
 ## 4. Endpoints principales
 
@@ -134,8 +129,6 @@ Ejemplo para listar tareas:
 Invoke-RestMethod http://localhost:8080/api/tareas
 ```
 
----
-
 ## 5. Estructura del proyecto
 
 ```text
@@ -166,8 +159,6 @@ todo-api/
   README.md
 ```
 
----
-
 ## 6. Base de datos local
 
 Por defecto el proyecto usa H2 en memoria para desarrollo local.
@@ -194,8 +185,6 @@ spring.datasource.password=contra
 spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
 ```
 
----
-
 ## 7. Arquitectura del codigo
 
 - `Tarea.java`: entidad JPA que representa la tabla `tareas`.
@@ -204,8 +193,6 @@ spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
 - `TareaController.java`: endpoints REST.
 - `GlobalExceptionHandler.java`: manejo centralizado de errores.
 - `ResourceNotFoundException.java`: excepcion para recursos no encontrados.
-
----
 
 ## 8. Pruebas
 
@@ -218,8 +205,6 @@ mvn test
 Pruebas incluidas:
 - `TareaServiceTest.java`: valida la logica del servicio y el caso de tarea inexistente.
 - `TareaControllerTest.java`: valida el endpoint `GET /api/tareas` con `MockMvc`.
-
----
 
 ## 9. Comandos utiles
 
@@ -246,8 +231,6 @@ Arrancar la app con el JAR:
 ```powershell
 java -jar target\todo-api-0.0.1-SNAPSHOT.jar
 ```
-
----
 
 ## 10. Prueba completa de endpoints (CRUD)
 
@@ -325,8 +308,6 @@ Resultados esperados:
 - Los `PUT` confirman los cambios en una segunda consulta `GET`.
 - Los `DELETE` retornan 204 y la lista final queda vacia.
 
----
-
 ## 11. CI/CD con GitHub Actions
 
 El pipeline esta definido en:
@@ -348,10 +329,7 @@ Secretos esperados en GitHub:
 - `SONAR_TOKEN`: token de SonarQube, si aplica.
 - `SONAR_HOST_URL`: URL de SonarQube, si aplica.
 
----
-
 ## 12. Notas importantes
 
 - El proyecto esta listo para desarrollo local con H2.
-- Si usas Java 25, manten la configuracion de Surefire con `-Dnet.bytebuddy.experimental=true` para evitar errores de Mockito/Byte Buddy durante las pruebas.#   I n t e g r a c i - n - y - d e s p l i e g u e - c o n t i n u o  
- 
+- Si usas Java 25, manten la configuracion de Surefire con `-Dnet.bytebuddy.experimental=true` para evitar errores de Mockito/Byte Buddy durante las pruebas.

@@ -1,0 +1,102 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+      - name: Build project
+        run: mvn clean compile
+
+  static-analysis:
+    name: Static Analysis
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+      - name: Run Checkstyle analysis
+        run: mvn checkstyle:checkstyle
+      - name: Run SonarQube analysis if configured
+        if: ${{ secrets.SONAR_TOKEN != '' }}
+        run: |
+          mvn sonar:sonar \
+            -Dsonar.projectKey=todo-api \
+            -Dsonar.login=${{ secrets.SONAR_TOKEN }} \
+            -Dsonar.host.url=${{ secrets.SONAR_HOST_URL }}
+
+  test:
+    name: Test
+    needs: static-analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+      - name: Run unit tests
+        run: mvn test
+
+  packing:
+    name: Packing
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+      - name: Package artifact
+        run: mvn package -DskipTests
+      - name: Prepare SSH key
+        run: |
+          echo "${{ secrets.AWS_PRIVATE_KEY }}" > /tmp/aws_key.pem
+          chmod 600 /tmp/aws_key.pem
+      - name: Create remote directory
+        run: |
+          ssh -o StrictHostKeyChecking=no -i /tmp/aws_key.pem ubuntu@${{ secrets.AWS_HOST }} "mkdir -p /home/ubuntu/todo-api"
+      - name: Upload artifact to EC2
+        run: |
+          scp -o StrictHostKeyChecking=no -i /tmp/aws_key.pem target/todo-api-0.0.1-SNAPSHOT.jar ubuntu@${{ secrets.AWS_HOST }}:/home/ubuntu/todo-api/api.jar
+
+  deploy:
+    name: Deploy
+    needs: packing
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare SSH key
+        run: |
+          echo "${{ secrets.AWS_PRIVATE_KEY }}" > /tmp/aws_key.pem
+          chmod 600 /tmp/aws_key.pem
+      - name: Stop running application on EC2
+        run: |
+          ssh -o StrictHostKeyChecking=no -i /tmp/aws_key.pem ubuntu@${{ secrets.AWS_HOST }} "nohup pkill -f 'java -jar' > /dev/null 2>&1 &"
+      - name: Start new application version on EC2
+        run: |
+          ssh -o StrictHostKeyChecking=no -i /tmp/aws_key.pem ubuntu@${{ secrets.AWS_HOST }} "nohup java -jar /home/ubuntu/todo-api/api.jar > /dev/null 2>&1 &"
